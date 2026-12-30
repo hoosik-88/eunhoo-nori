@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="nori-version" content="4">
+<meta name="nori-version" content="5">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -149,7 +149,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 #add div{display:flex;gap:8px;flex-wrap:wrap}
 #add button{height:48px;padding:0 18px;border-radius:24px;background:var(--card);color:var(--dk)}
 </style>
-<div id="add"><form id="addF"><label for="word">따라 쓸 낱말 (한글·영어, 12글자까지)</label><input id="word" maxlength="12" autocomplete="off" placeholder="예: 아이 이름"><div><button type="submit">넣기</button><button type="button" id="wDel">지금 낱말 지우기</button><button type="button" id="wClose">닫기</button></div></form></div>
+<div id="add"><form id="addF"><label for="word">따라 쓸 낱말 (한글·영어, 12글자까지)</label><input id="word" maxlength="12" autocomplete="off" placeholder="예: 아이 이름"><div><button type="submit">넣기</button><button type="button" id="wClose">닫기</button></div></form></div>
 
 <div id="star"><svg viewBox="0 0 100 100"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="#ffd60a" stroke="#ff9500" stroke-width="4" stroke-linejoin="round"/><circle cx="40" cy="48" r="3.5" fill="#3a2a12"/><circle cx="60" cy="48" r="3.5" fill="#3a2a12"/><path d="M41 60q9 8 18 0" fill="none" stroke="#3a2a12" stroke-width="3.5" stroke-linecap="round"/></svg></div>
 
@@ -184,7 +184,7 @@ function full(){const el=document.documentElement,f=el.requestFullscreen||el.web
 /* 화면 전환 */
 let scr='menu';
 function go(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scr=id;if(id==='trace')requestAnimationFrame(guide);save()}
-document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{full();pop(520);go(b.dataset.go)}));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{full();pop(520);go(b.dataset.go);if(b.dataset.go==='trace')speakSoon(300)}));
 document.querySelectorAll('[data-home]').forEach(b=>b.addEventListener('click',()=>{pop(440);go('menu')}));
 
 /* 도구 막대 */
@@ -261,7 +261,7 @@ function guide(){
  const set=SETS[T.s][1];if(T.i>=set.length)T.i=0;
  const[t,pic2]=(set[T.i]||'').split('|');spoken=t;
  const isMine=SETS[T.s][1]===MINE;
- $('#say').style.display=(isMine||pic2||/^[a-z]$/i.test(t))&&t?'grid':'none';$('#mine').style.display=isMine?'grid':'none';
+ $('#say').style.display=t?'grid':'none';$('#mine').style.display=isMine?'grid':'none';
  let fs=r.height*(pic2?.48:.72);g.font=`${fs}px Jua, sans-serif`;
  const w=g.measureText(t).width;if(w>r.width*.72)fs*=r.width*.72/w;
  g.font=`${fs}px Jua, sans-serif`;g.textAlign='center';g.textBaseline='middle';
@@ -283,7 +283,6 @@ $('#mine').addEventListener('click',()=>{$('#add').classList.add('on');$('#word'
 const shut=()=>$('#add').classList.remove('on');
 $('#wClose').addEventListener('click',shut);
 $('#addF').addEventListener('submit',e=>{e.preventDefault();const v=$('#word').value.replace(/\|/g,'').trim();if(!v)return;MINE.push(v);T.i=MINE.length-1;keep();shut();tPad.reset();guide()});
-$('#wDel').addEventListener('click',()=>{if(MINE.length){MINE.splice(T.i,1);T.i=0;keep();tPad.reset()}shut();guide()});
 function step(n){const len=SETS[T.s][1].length;if(!len)return;const won=n>0&&tPad.has();if(won)cheer();T.i=(T.i+n+len)%len;tPad.reset();guide();speakSoon(won?450:150)}
 let sayT;function speakSoon(ms){clearTimeout(sayT);sayT=setTimeout(()=>{if(scr==='trace')say()},ms)}
 function cheer(){const s=$('#star');s.classList.remove('go');void s.offsetWidth;s.classList.add('go');pop(880,.1);setTimeout(()=>pop(1175,.15),110)}
@@ -314,8 +313,8 @@ $('#cs').addEventListener('pointerdown',e=>{
  if((fills[pic][k]||'#ffffff')===c)return;
  hist[pic].push([k,fills[pic][k]||'']);fills[pic][k]=c;el.style.fill=c;pop(520+Math.random()*300,.07);
 });
-$('#cUndo').addEventListener('click',()=>{const h=hist[pic].pop();if(!h)return;fills[pic][h[0]]=h[1];const el=$('#cs').querySelector(`[data-k="${h[0]}"]`);if(el)el.style.fill=h[1];pop(380)});
-$('#cClear').addEventListener('click',()=>{fills[pic].forEach((c,k)=>{if(c)hist[pic].push([k,c])});fills[pic]=[];loadPic(pic);pop(300,.15)});
+$('#cUndo').addEventListener('click',()=>{const h=hist[pic].pop();if(!h)return;if(h.all){fills[pic]=h.all;loadPic(pic);pop(380);return}fills[pic][h[0]]=h[1];const el=$('#cs').querySelector(`[data-k="${h[0]}"]`);if(el)el.style.fill=h[1];pop(380)});
+$('#cClear').addEventListener('click',()=>{if(fills[pic].some(c=>c&&c!=='#ffffff'))hist[pic].push({all:fills[pic]});fills[pic]=[];loadPic(pic);pop(300,.15)});
 $('#pg').innerHTML=PICS.map((p,i)=>`<button data-p="${i}" aria-label="그림 ${i+1}"><svg viewBox="0 0 400 400">${p}</svg></button>`).join('');
 $('#cPick').addEventListener('click',()=>{$('#pick').classList.add('on');pop(600)});
 $('#pick').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){loadPic(+b.dataset.p);pop(700)}$('#pick').classList.remove('on')});
